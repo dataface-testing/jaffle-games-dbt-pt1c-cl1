@@ -1,0 +1,36 @@
+title: Studio Overview
+text: Complete months only. August 2026 has five days of data and is left out. Money is net USD.
+source: marts
+queries:
+  monthly:
+    sql: |
+      select activity_month, monthly_active_players, payer_conversion_rate, arpu_usd, net_revenue_usd
+      from mart_studio_kpis where activity_month < date '2026-08-01' order by activity_month
+    formats: {net_revenue_usd: currency_whole, arpu_usd: currency_full, payer_conversion_rate: percent}
+  latest:
+    sql: |
+      select monthly_active_players, payer_conversion_rate, arpu_usd, net_revenue_usd
+      from mart_studio_kpis where activity_month = date '2026-07-01'
+    formats: {net_revenue_usd: currency_whole, arpu_usd: currency_full, payer_conversion_rate: percent}
+  streams:
+    sql: |
+      select activity_month, stream, revenue_usd from (
+        unpivot (
+          select activity_month, net_revenue_premium_usd as "Premium", net_revenue_iap_usd as "In-app",
+                 net_revenue_season_pass_usd as "Season pass", net_revenue_dlc_usd as "DLC"
+          from mart_studio_kpis where activity_month < date '2026-08-01'
+        ) on "Premium", "In-app", "Season pass", "DLC" into name stream value revenue_usd
+      ) order by activity_month, stream
+    formats: {revenue_usd: currency_whole}
+charts:
+  revenue_kpi: {type: kpi, query: latest, value: net_revenue_usd, label: "Net revenue, July 2026"}
+  map_kpi: {type: kpi, query: latest, value: monthly_active_players, label: "Active players, July 2026"}
+  conversion_kpi: {type: kpi, query: latest, value: payer_conversion_rate, label: "Payer conversion, July 2026"}
+  arpu_kpi: {type: kpi, query: latest, value: arpu_usd, label: "ARPU, July 2026"}
+  revenue_by_stream: {type: bar, title: Net Revenue by Stream, query: streams, x: activity_month, y: revenue_usd, color: stream, style: {stack: zero}}
+  active_players: {type: line, title: Monthly Active Players, query: monthly, x: activity_month, y: monthly_active_players}
+  conversion: {type: line, title: Payer Conversion, query: monthly, x: activity_month, y: payer_conversion_rate}
+rows:
+  - cols: [revenue_kpi, map_kpi, conversion_kpi, arpu_kpi]
+  - revenue_by_stream
+  - cols: [active_players, conversion]

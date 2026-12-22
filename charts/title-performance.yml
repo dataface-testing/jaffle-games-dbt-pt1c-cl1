@@ -1,0 +1,27 @@
+title: Title Performance
+text: Twelve months to August 5, 2026. Samples are small, so read per-title rates with care.
+source: marts
+queries:
+  scorecard:
+    sql: |
+      select title_name as title, lifecycle_stage as stage, sum(net_revenue_usd) as net_revenue,
+             max(monthly_active_players) as peak_monthly_players, sum(sessions) as sessions,
+             sum(review_count) as reviews,
+             sum(avg_review_rating * review_count) / nullif(sum(review_count), 0) as avg_rating
+      from mart_title_performance group by all order by net_revenue desc
+    formats: {net_revenue: currency_whole, avg_rating: number_full}
+  rounded:
+    sql: "select * replace (round(avg_rating, 1) as avg_rating) from {{ queries.scorecard }}"
+    formats: {net_revenue: currency_whole}
+  monthly:
+    sql: |
+      select activity_month, title_name, monthly_active_players
+      from mart_title_performance where activity_month < date '2026-08-01' order by 1, 2
+charts:
+  revenue: {type: bar, title: Net Revenue by Title, query: rounded, x: title, y: net_revenue}
+  scorecard: {type: table, title: Title Scorecard, query: rounded}
+  players: {type: heatmap, title: Monthly Active Players by Title, query: monthly, x: activity_month, y: title_name, color: monthly_active_players}
+rows:
+  - revenue
+  - scorecard
+  - players

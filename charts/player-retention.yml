@@ -1,0 +1,23 @@
+title: Player Retention
+text: >
+  Share of each cohort active in a given week after registration (week 0 is registration week).
+  Only fully elapsed weeks count. Channel cohorts are small (at most a few dozen players).
+source: marts
+queries:
+  channel:
+    sql: |
+      select week_offset, acquisition_channel, sum(retained_players) / sum(cohort_size) as retention_rate
+      from mart_player_retention where is_observable group by all order by 1, 2
+    formats: {retention_rate: percent_whole}
+  cohort:
+    sql: |
+      select week_offset, strftime(registration_cohort_month, '%b %y') as cohort,
+             sum(retained_players) / sum(cohort_size) as retention_rate
+      from mart_player_retention where is_observable group by all order by min(registration_cohort_month), 1
+    formats: {retention_rate: percent_whole}
+charts:
+  channel: {type: line, title: Retention by Acquisition Channel, query: channel, x: week_offset, y: retention_rate, color: acquisition_channel, x_label: Weeks since registration}
+  cohort: {type: heatmap, title: Retention by Registration Month, query: cohort, x: week_offset, y: cohort, color: retention_rate, x_label: Weeks since registration}
+rows:
+  - channel
+  - cohort

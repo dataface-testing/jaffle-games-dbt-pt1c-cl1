@@ -1,0 +1,19 @@
+# dbt Charts project. Boards live in charts/.
+#
+# The boards read Parquet snapshots of the aggregate marts, because dbt Charts
+# Cloud cannot read this project's DuckDB file. To refresh:
+#   dbt build --profiles-dir . && python scripts/export_board_data.py
+# then commit data/ and push, and run `dct cloud project sync`.
+
+published_to: "https://dbtcharts.com/pt1c-03cl1/jaffle-games-dbt-pt1c-cl1/"
+
+sources:
+  marts:
+    type: parquet
+    files:
+      mart_studio_kpis: data/mart_studio_kpis.parquet
+      mart_title_performance: data/mart_title_performance.parquet
+      mart_live_ops_health: data/mart_live_ops_health.parquet
+      mart_monetization: data/mart_monetization.parquet
+      mart_player_retention: data/mart_player_retention.parquet
+      mart_data_quality: data/mart_data_quality.parquet

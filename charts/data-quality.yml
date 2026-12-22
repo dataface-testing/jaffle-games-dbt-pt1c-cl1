@@ -1,0 +1,17 @@
+title: Data Quality
+text: What staging dropped, repaired, converted or flagged in the raw feeds. Converted rows are reformatting, not defects.
+source: marts
+queries:
+  actions:
+    sql: select source_feed, rule_action, sum(rows_affected) as rows_affected from mart_data_quality group by all order by 1, 2
+  ledger:
+    sql: |
+      select source_feed, rule_name, rule_action, rows_affected, raw_rows, share_of_feed
+      from mart_data_quality order by rule_action, rows_affected desc
+    formats: {share_of_feed: percent}
+charts:
+  actions: {type: bar, title: Rows Affected by Feed, query: actions, x: source_feed, y: rows_affected, color: rule_action, style: {stack: zero}}
+  ledger: {type: table, title: Cleanup Ledger, query: ledger}
+rows:
+  - actions
+  - ledger

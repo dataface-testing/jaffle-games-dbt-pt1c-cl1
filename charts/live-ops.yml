@@ -1,0 +1,36 @@
+title: Live Ops Release Health
+text: >
+  Ten days before and after each release. A release is flagged when sessions fell, crash rate
+  rose materially or passed 15%, or dev days overran by more than 30%. Many windows hold only
+  a few players, and windows of releases shipped close together overlap.
+source: marts
+queries:
+  totals:
+    sql: |
+      select count(*) as releases, count(*) filter (regressed_release) as regressed,
+             count(*) filter (is_rollback) as rollbacks, count(*) filter (is_over_budget) as over_budget
+      from mart_live_ops_health
+  griddle:
+    sql: |
+      select app_version as version, crash_rate_10d_before as "Before", crash_rate_10d_after as "After"
+      from mart_live_ops_health where title_name = 'Griddle Royale' order by released_date
+    formats: {Before: percent, After: percent}
+  flagged:
+    sql: |
+      select released_date as released, title_name as title, app_version as version, release_type as type,
+             active_players_10d_before as players_before, active_players_10d_after as players_after,
+             crash_rate_10d_before as crash_before, crash_rate_10d_after as crash_after,
+             dev_days_variance_pct as dev_overrun
+      from mart_live_ops_health where regressed_release order by released_date desc
+    formats: {crash_before: percent, crash_after: percent, dev_overrun: percent}
+charts:
+  releases: {type: kpi, query: totals, value: releases, label: Releases}
+  regressed: {type: kpi, query: totals, value: regressed, label: Flagged as regressed}
+  rollbacks: {type: kpi, query: totals, value: rollbacks, label: Rollbacks}
+  over_budget: {type: kpi, query: totals, value: over_budget, label: Over dev budget}
+  crash: {type: line, title: Griddle Royale Crash Rate Around Each Release, query: griddle, x: version, y: [Before, After]}
+  flagged: {type: table, title: Flagged Releases, query: flagged}
+rows:
+  - cols: [releases, regressed, rollbacks, over_budget]
+  - crash
+  - flagged

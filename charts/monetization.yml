@@ -1,0 +1,28 @@
+title: Monetization
+text: Twelve months to August 5, 2026. August is a partial month.
+source: marts
+queries:
+  category:
+    sql: |
+      select replace(purchase_category, '_', ' ') as category, sum(net_revenue_usd) as net_revenue
+      from mart_monetization group by 1 order by 2 desc
+    formats: {net_revenue: currency_whole}
+  by_title:
+    sql: |
+      select title_name, replace(purchase_category, '_', ' ') as category, sum(net_revenue_usd) as net_revenue
+      from mart_monetization group by all order by 1, 2
+    formats: {net_revenue: currency_whole}
+  detail:
+    sql: |
+      select title_name as title, replace(purchase_category, '_', ' ') as category, sum(purchase_count) as purchases,
+             sum(refund_count) as refunds, sum(gross_revenue_usd) as gross_revenue,
+             sum(net_revenue_usd) as net_revenue, sum(studio_net_revenue_usd) as studio_net_revenue
+      from mart_monetization group by all order by net_revenue desc
+    formats: {gross_revenue: currency_whole, net_revenue: currency_whole, studio_net_revenue: currency_whole}
+charts:
+  category: {type: bar, title: Net Revenue by Category, query: category}
+  by_title: {type: bar, title: Net Revenue by Title and Category, query: by_title, x: title_name, y: net_revenue, color: category, style: {stack: zero}}
+  detail: {type: table, title: Purchases and Refunds, query: detail}
+rows:
+  - cols: [category, by_title]
+  - detail
